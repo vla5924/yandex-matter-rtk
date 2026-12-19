@@ -1,0 +1,15 @@
+{
+  "name": "matter-commissioning-diagnostics",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "server": "matter-server --storage-path ./data --listen-address 127.0.0.1 --log-level debug",
+    "server:ble": "matter-server --storage-path ./data --log-level debug --bluetooth-adapter",
+    "commission": "node commission.mjs"
+  },
+  "dependencies": {
+    "@matter-server/ws-client": "^1.6.2",
+    "matter-server": "^1.6.2",
+    "ws": "^8.18.3"
+  }
+}

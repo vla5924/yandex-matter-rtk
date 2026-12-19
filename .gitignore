@@ -1,0 +1,18 @@
+# Dependencies and virtual environments
+node_modules/
+*-venv/
+__pycache__/
+
+# Controller state, credentials, and test fabrics
+data*/
+matter-test-fabric.json
+.matter_server/
+
+# Raw runtime output, which may contain sensitive data
+*.log
+
+# Downloaded trust stores and other external artifacts
+paa-production/
+
+# OS and editor files
+.DS_Store
