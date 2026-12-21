@@ -2,61 +2,51 @@
 
 ## Current Position
 
-The investigation is paused before a valid full independent commissioning attempt. Router prerequisites have been
-checked, several failed Yandex attempts have been characterized, and the native Matter.js controller can discover
-the correct socket over BLE. macOS blocks the BLE BTP handshake before the controller can provision Wi-Fi.
+The failure is now localized to **operational discovery**, not initial Wi-Fi setup. With Apple's BLE developer
+profile installed, full stock commissioning reaches `AddNoc` and successful Wi-Fi provisioning. The socket then
+fails to advertise a usable operational address, and the controller times out after approximately 4m15s before the
+socket deassociates.
 
-The next session should **not** repeat generic reboots, network-only commissioning after a factory reset, or
-stale-IP direct commissioning. Those paths have already been tested or were shown to be invalid for the device's
-state.
+Dual-stack was tested: the Mac obtained a global IPv6 address and IPv4 internet remained available. The operational
+failure did not change, so missing IPv6 is not the root cause. QoS, restarts, client isolation, band selection, and
+basic DHCP checks also did not fix the problem.
+
+See [the experiment index](experiments/README.md) for the full chronological evidence and the limitations of each
+approach.
 
 ## Recommended Next Path
 
-1. Enable a controller that can complete BLE BTP on the same LAN:
-   - Preferred on this Mac: install Apple's **Bluetooth Central Matter Client Developer Mode** profile using the
-     official Project CHIP Darwin guide, restart the Mac, and confirm Bluetooth access for the controller.
-   - Alternative: use a native Linux machine or Raspberry Pi with a supported Bluetooth adapter and direct LAN/mDNS
-     access. Docker Desktop on this Mac did not provide those prerequisites.
-2. Put the YNDX-00540 socket into pairing mode using the manufacturer's reset procedure and note the start time.
-3. Start the native Matter.js controller with `--bluetooth-adapter --primary-interface en0 --log-level debug`.
-4. Run the client with `networkOnly=false`, entering the 2.4 GHz SSID/password and setup code only through the
-   hidden prompt. Do not put them in command arguments, files, shell history, or chat.
-5. Capture the exact failure stage: BLE connection, PASE, Wi-Fi provisioning, device association, DHCP, mDNS,
-   operational discovery, attestation, network commissioning, or operational certificate/session setup.
-6. Correlate the controller timestamp with the router's association/DHCP log and the current client list.
+1. **Check the socket's firmware version and supported update path.** Look for a manufacturer-approved update and
+   release notes covering Matter commissioning or operational discovery. Do not flash an unverified image.
+2. **Repeat the same stock commissioning flow with a second identical YNDX-00540 socket**, if available. Keep the
+   router, Station, controller, and setup procedure unchanged so the comparison isolates device-specific behavior.
+3. If another socket succeeds, compare its firmware and provisioning history with the original. If it fails at the
+   same stage, preserve that as evidence of a model/router compatibility issue rather than a one-off hardware fault.
+4. If the independent controller succeeds where Yandex fails, focus on Station/app compatibility and provide the
+   exact timestamps and operational-discovery logs to Yandex support.
 
-## Decision Rules
+A native Linux controller with BLE is an optional cross-check, but is not required to understand the current
+failure. The existing Apple profile and native Matter.js controller already provide a valid full-commissioning path.
 
-- **BLE handshake still fails:** the problem remains controller/platform-side. Do not change the router based on
-  this result. Verify the Apple profile and macOS version, or switch to Linux BLE.
-- **Socket associates and gets DHCP but PASE has no response:** confirm the current lease, capture UDP behavior if
-  authorized, and test local unicast reachability while it remains associated. Do not infer packet loss from an
-  expired lease or a missing ICMP response alone.
-- **Socket is discovered but attestation fails:** preserve the exact certificate/DCL error. Check production PAA
-  trust and device certification; do not disable attestation checks to force success.
-- **Wi-Fi credentials are rejected:** compare the current SSID/security settings with a known-good client and
-  capture the Network Commissioning response. Avoid changing multiple wireless settings at once.
-- **Commissioning succeeds with Matter.js but fails with Yandex:** the router can support the required traffic;
-  focus on Station/app firmware, Yandex compatibility, and Yandex support diagnostics.
-- **Matter.js fails identically to Yandex after a fresh lease:** investigate router forwarding and device firmware
-  using the precise failing protocol stage, not generic Matter advice.
+## What Not To Repeat
 
-## Optional Router Experiments After A Valid Baseline
+- Generic Station/router restarts or QoS changes without a new hypothesis.
+- Network-only commissioning after a factory reset when the socket has no Wi-Fi credentials yet.
+- Direct-IP tests against an old DHCP lease or after the socket has left the network.
+- Treating Docker-only discovery failures, Python SDK UDP errors, or early macOS BLE UUID errors as router evidence.
+- Changing WAN IPv6 again as a fix; dual-stack was enabled and did not help.
+- A static DHCP reservation as a fix. It may make a future direct test easier to read, but cannot create an absent
+  operational advertisement.
 
-These are not established fixes and should be tried one at a time only after the independent controller reaches a
-real network commissioning stage:
+## Evidence To Capture Next Time
 
-- Dual-stack WAN/LAN if the ISP supports IPv6. The current router is IPv4-only on PPPoE, while Yandex recommends
-  IPv6 on WAN/LAN. Changing this can disrupt connectivity and may require ISP configuration.
-- A temporary alternate 2.4 GHz channel among 1, 6, and 11 if signal/interference evidence supports it.
-- Router firmware review/update using an ISP- or manufacturer-approved image. Do not flash an unverified image.
-- A controlled second SSID with otherwise identical settings to isolate retained per-SSID state.
+For each attempt, record the start time, fresh DHCP lease, controller stage, operational advertisement or its
+absence, and the exact final error. Correlate the controller's reconnect timeout with the router's association log.
+Do not infer the root cause from a missing ping alone; the socket sometimes answers ping while its operational
+service is still missing.
 
-## Evidence To Preserve
-
-For each new attempt, record timestamps, the current socket DHCP lease, controller discovery/PASE results, router
-association events, and the exact final error. Redact credentials and identifiers before adding raw evidence here.
-The current sanitized timeline and findings are sufficient to reconstruct the tests without retaining raw logs.
+Keep secrets and local identifiers out of the repository. Use the live workspace for raw logs and update the
+sanitized experiment documents only with relevant evidence.
 
 ## Useful References
 

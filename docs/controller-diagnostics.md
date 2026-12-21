@@ -84,8 +84,19 @@ References:
 - [Project CHIP Darwin guide](https://github.com/project-chip/connectedhomeip/blob/master/docs/guides/darwin.md)
   documents Apple's **Bluetooth Central Matter Client Developer Mode** profile and the required Mac restart.
 
-The profile download requires an Apple ID. It was not installed. Do not treat the BLE handshake failure as a
-socket/router defect; the controller never got far enough to test that part of the flow.
+The profile download requires an Apple ID. It was not installed during the initial experiment, so the early BLE
+handshake failure was not evidence of a socket/router defect. The user subsequently installed it and restarted the
+Mac, which allowed BTP and full commissioning to proceed. See `experiments/05-apple-profile-and-full-commissioning.md`.
+
+## Operational Discovery Result
+
+With the BLE issue resolved, the controller completed PASE, attestation, `AddNoc`, and Wi-Fi setup. It then failed
+at operational discovery with `Resolving (no address known)` and `Operative reconnection with device failed` after
+approximately 4m15s. The socket did not advertise a usable operational service, and dual-stack did not change it.
+
+This is the current failure boundary; no custom controller implementation is needed. The relevant stock controller
+logs and protocol stages are summarized in `experiments/05-apple-profile-and-full-commissioning.md` and
+`experiments/06-operational-discovery-and-dual-stack.md`.
 
 ## Browser Automation Notes
 

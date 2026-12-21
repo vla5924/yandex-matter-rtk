@@ -40,7 +40,8 @@ because this record describes the state at the time of inspection, not a guarant
 | Interface grouping | LAN ports and both radios in the same enabled bridge | No observed group-based isolation |
 | IPv4 IP/port filtering | Disabled | No custom local traffic filter found |
 | IPv6 ACL | Disabled | No explicit IPv6 access-control block |
-| WAN protocol | IPv4-only PPPoE | Different from Yandex's dual-stack recommendation |
+| WAN protocol | Initially IPv4-only PPPoE; later enabled IPv4/IPv6 with SLAAC | Dual-stack tested; no improvement |
+| MLD proxy | Disabled | Recorded but not changed during the final experiment |
 | WAN QoS | Initially enabled | Tested and restored after no improvement |
 
 ## Association And DHCP Evidence
@@ -70,6 +71,19 @@ The socket's hostname and service instance changed between attempts and are inte
 `_matter._tcp` operational service briefly appeared during one attempt but disappeared again; this is not enough
 to claim successful commissioning.
 
+## Operational-Discovery Evidence
+
+After Apple's BLE developer profile was installed, the stock controller completed PASE, attestation, `AddNoc`, and
+Wi-Fi provisioning. The socket then failed to advertise a usable operational `_matter._tcp` service. The controller
+stayed at `Resolving (no address known)` for approximately 4m15s and reported `Operative reconnection with device
+failed`. Router logs showed deassociation immediately after this timeout, while the DHCP lease could remain listed
+until its normal expiry.
+
+Enabling dual-stack later gave the Mac a global IPv6 address and preserved IPv4 internet access. The same missing
+operational advertisement and timeout occurred with global IPv6 present. This rules out missing IPv6 as the root
+cause and leaves device firmware/state handling or a router–device incompatibility during the operational transition
+as the main remaining hypotheses.
+
 ## Interpretation Limits
 
 - Association and DHCP prove that the socket **can** join this router; they do not prove that it remains joined
@@ -80,8 +94,8 @@ to claim successful commissioning.
   reachability, mDNS, ARP, association state, and protocol logs must be evaluated together.
 - The first direct-IP tests sometimes targeted an expired lease. Their `EHOSTUNREACH` and missing PASE
   acknowledgements are not valid evidence of a router transport failure unless the socket was freshly associated.
-- IPv6 link-local addresses worked for mDNS and local ping tests. Therefore the absence of a global IPv6 prefix is
-  not, by itself, proof of the root cause. Dual-stack WAN remains a possible experiment, not an established fix.
+- IPv6 link-local addresses worked for mDNS and local ping tests. Dual-stack was subsequently enabled and did not
+  fix the operational-discovery failure, so missing IPv6 is not the root cause.
 
 ## Client-Band And Isolation Checks
 

@@ -17,18 +17,20 @@ with a different router. The current router is an ST-704N with firmware V4.0.0-2
 - Restarting the Station and router did not change the failure. Disabling WAN QoS did not help; QoS was restored.
 - The Station, phone, and Mac were verified on the same 2.4 GHz network in later tests. Client isolation was
   confirmed disabled in the live configuration.
-- A native Matter.js controller was installed and successfully discovered the correct socket over BLE, including
-  vendor ID 5130, product ID 540, and the setup-code discriminator. Full BLE commissioning could not proceed on
-  macOS because the BTP write failed with `The specified UUID is not allowed for this operation`.
-- Apple documents a **Bluetooth Central Matter Client Developer Mode** profile for macOS. Installing it requires
-  an Apple ID, user approval, and a Mac restart. This was **not** installed.
+- Apple's **Bluetooth Central Matter Client Developer Mode** profile was subsequently installed and the Mac was
+  restarted. BLE pairing, PASE, attestation, certificate issuance, Wi-Fi setup, and DHCP then succeeded.
+- The failure is specifically **operational discovery**: the socket does not advertise a usable operational address,
+  and the controller times out after approximately 4m15s before the socket deassociates.
+- Enabling dual-stack gave the Mac a global IPv6 address and preserved IPv4 connectivity, but did not change the
+  operational-discovery failure. Missing IPv6 is therefore not the root cause.
 
-No evidence yet proves that WAN IPv6, QoS, or a basic Wi-Fi setting is the root cause. The decisive next step is a
-full BLE-assisted commissioning attempt on a controller that can complete the BLE handshake, followed by analysis
-of the first failing network commissioning stage.
+The remaining hypothesis is device firmware/state handling or a router–device incompatibility during the
+commissioning-to-operational transition. A second identical socket or a verified firmware update path is the most
+useful next comparison; generic Wi-Fi changes have not addressed the failure.
 
 ## Documents
 
+- [Experiment index](experiments/README.md): all experiments in chronological order, with outcomes and caveats.
 - [Network findings](network-findings.md): verified settings, evidence, and interpretation limits.
 - [Experiment log](experiment-log.md): chronological tests, outcomes, and misleading observations.
 - [Controller diagnostics](controller-diagnostics.md): Matter.js, Python SDK, Docker, BLE, and macOS results.
